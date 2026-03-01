@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Freelancer OS | The 1% Dashboard</title>
+<style>
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #000010; color: #ffffff; overflow-x: hidden; width: 100%; }
+
+#matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.35; }
+
+nav { position: fixed; top: 0; width: 100%; backdrop-filter: blur(12px); background: rgba(0,0,16,0.85); padding: 12px 0; text-align: center; z-index: 1000; border-bottom: 1px solid rgba(99, 102, 241, 0.2); }
+nav a { color: #cbd5e1; margin: 0 8px; text-decoration: none; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+.container { max-width: 100%; width: 100%; margin: 0 auto; padding: 100px 15px 40px; position: relative; z-index: 1; }
+
+section { margin-bottom: 40px; opacity: 0; transform: translateY(20px); transition: all 0.6s ease; width: 100%; }
+section.visible { opacity: 1; transform: translateY(0); }
+
+#home { text-align: center; }
+
+@keyframes whitePulseCalm {
+0% { text-shadow: 0 0 5px rgba(255,255,255,0.1); filter: brightness(1); }
+100% { text-shadow: 0 0 15px rgba(255,255,255,0.8); filter: brightness(1.15); }
+}
+
+h1 { font-size: clamp(28px,8vw,48px); margin-bottom: 10px; letter-spacing: -1px; animation: whitePulseCalm 4s infinite alternate ease-in-out; }
+
+.slogan-container { min-height: 40px; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+.slogan { font-size: clamp(14px,4vw,22px); color: #94a3b8; font-weight: 300; border-right: 2px solid #6366f1; white-space: nowrap; overflow: hidden; width: 0; animation: typing 2.5s steps(30,end) forwards, blink-caret 0.75s step-end infinite; }
+
+@keyframes typing { from { width: 0 } to { width: 100% } }
+@keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: #6366f1; } }
+
+.input-group { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 20px; }
+.input-group input { width: 100%; padding: 12px; font-size: 14px; border-radius: 8px; border: 1px solid #334155; text-align: center; background: rgba(10,10,21,0.8); color: white; outline: none; }
+
+.income-tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+.income-card { background: rgba(15,15,30,0.85); padding: 15px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(8px); }
+.income-card .amount { font-size: 20px; font-weight: bold; color: #818cf8; margin-top: 5px; text-shadow: 0 0 10px rgba(99,102,241,0.4); }
+
+.save-btn { width: 100%; margin-top: 20px; padding: 15px; background: rgba(99,102,241,0.1); border: 1px dashed #6366f1; color: #6366f1; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1px; }
+.save-btn:hover { background: #6366f1; color: #fff; box-shadow: 0 0 20px rgba(99,102,241,0.4); }
+
+.terminal-header { border-bottom: 1px solid rgba(99, 102, 241, 0.3); padding-bottom: 10px; margin-bottom: 15px; }
+.terminal-top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.terminal-title { font-size: 13px; letter-spacing: 2px; color: #ffffff; margin: 0; }
+#terminalSearch { width: 100%; background: rgba(5,5,16,0.8); border: 1px solid #475569; color: #818cf8; padding: 12px; border-radius: 6px; font-family: monospace; outline: none; margin-bottom: 15px; }
+
+.tab-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.tab-container::-webkit-scrollbar { display: none; }
+.tab-btn { background: transparent; border: 1px solid #334155; color: #94a3b8; padding: 6px 14px; border-radius: 6px; font-size: 10px; cursor: pointer; white-space: nowrap; flex-shrink: 0; text-transform: uppercase; }
+.tab-btn.active { border-color: #6366f1; color: #6366f1; background: rgba(99,102,241,0.1); }
+
+.add-entry-btn { background: transparent; border: 1px dashed #6366f1; color: #6366f1; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
+
+#all-grid { display: flex; flex-direction: column; gap: 10px; }
+.grid-card { background: rgba(15,15,30,0.85); padding: 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; width: 100%; backdrop-filter: blur(4px); transition: 0.2s; }
+.grid-card:hover { border-color: rgba(99,102,241,0.4); }
+.card-info strong { display: block; font-size: 14px; color: #fff; }
+.phone-sub { font-size: 12px; color: #6366f1; font-family: monospace; }
+.action-btns { display: flex; gap: 6px; }
+.note-btn, .del-btn { padding: 5px 10px; border-radius: 5px; font-size: 10px; cursor: pointer; border: 1px solid; }
+.note-btn { border-color: #6366f1; color: #6366f1; background: transparent; }
+.del-btn { border-color: #ef4444; color: #ef4444; background: transparent; }
+
+/* AI DEAL COACH STYLES */
+@keyframes coachPulse {
+0%,100% { box-shadow: 0 0 20px rgba(16,185,129,0.2), inset 0 0 20px rgba(16,185,129,0.03); }
+50% { box-shadow: 0 0 40px rgba(16,185,129,0.4), inset 0 0 30px rgba(16,185,129,0.08); }
+}
+@keyframes orbitPulse {
+0%,100% { transform: scale(1); opacity: 0.7; }
+50% { transform: scale(1.15); opacity: 1; }
+}
+@keyframes typeIn {
+from { opacity: 0; transform: translateY(6px); }
+to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scanLine {
+0% { top: 0; }
+100% { top: 100%; }
+}
+
+#ai-coach { position: relative; overflow: hidden; }
+
+.coach-wrapper {
+background: rgba(5,15,12,0.92);
+border: 1px solid rgba(16,185,129,0.35);
+border-radius: 18px;
+padding: 24px 20px;
+backdrop-filter: blur(20px);
+animation: coachPulse 4s ease-in-out infinite;
+position: relative;
+overflow: hidden;
+}
+
+.coach-scanline {
+position: absolute; left: 0; right: 0; height: 2px;
+background: linear-gradient(90deg, transparent, rgba(16,185,129,0.4), transparent);
+animation: scanLine 4s linear infinite;
+pointer-events: none;
+}
+
+.coach-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+
+.coach-orb {
+width: 42px; height: 42px; border-radius: 50%;
+background: radial-gradient(circle at 35% 35%, #10b981, #064e3b);
+border: 2px solid rgba(16,185,129,0.6);
+animation: orbitPulse 2.5s ease-in-out infinite;
+display: flex; align-items: center; justify-content: center;
+font-size: 18px; flex-shrink: 0;
+}
+
+.coach-title-block .coach-label { font-size: 10px; letter-spacing: 3px; color: #10b981; text-transform: uppercase; }
+.coach-title-block .coach-name { font-size: 16px; font-weight: 700; color: #ecfdf5; letter-spacing: 1px; }
+.coach-status { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 10px; color: #10b981; letter-spacing: 1px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; animation: orbitPulse 1.5s ease-in-out infinite; }
+
+.coach-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.prompt-chip { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #6ee7b7; padding: 7px 14px; border-radius: 20px; font-size: 11px; cursor: pointer; transition: 0.2s; letter-spacing: 0.5px; white-space: nowrap; }
+.prompt-chip:hover { background: rgba(16,185,129,0.18); border-color: #10b981; color: #ecfdf5; transform: translateY(-1px); }
+
+.coach-chat { min-height: 120px; max-height: 280px; overflow-y: auto; margin-bottom: 16px; padding-right: 4px; }
+.coach-chat::-webkit-scrollbar { width: 3px; }
+.coach-chat::-webkit-scrollbar-thumb { background: rgba(16,185,129,0.3); border-radius: 2px; }
+
+.coach-msg { display: flex; gap: 10px; margin-bottom: 14px; animation: typeIn 0.4s ease forwards; }
+.coach-msg.user-msg { flex-direction: row-reverse; }
+.msg-avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
+.coach-msg.ai-msg .msg-avatar { background: radial-gradient(circle at 35% 35%, #10b981, #064e3b); border: 1px solid rgba(16,185,129,0.5); }
+.coach-msg.user-msg .msg-avatar { background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.4); }
+
+.msg-bubble { padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; max-width: calc(100% - 50px); }
+.coach-msg.ai-msg .msg-bubble { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); color: #d1fae5; border-radius: 4px 12px 12px 12px; }
+.coach-msg.user-msg .msg-bubble { background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.25); color: #e0e7ff; border-radius: 12px 4px 12px 12px; text-align: right; }
+
+.typing-indicator { display: flex; gap: 4px; padding: 12px 14px; background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 4px 12px 12px 12px; width: fit-content; }
+.typing-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; animation: typingDotAnim 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingDotAnim {
+0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+30% { transform: translateY(-6px); opacity: 1; }
+}
+
+.coach-input-row { display: flex; gap: 8px; align-items: stretch; }
+#coachInput { flex: 1; background: rgba(5,20,15,0.8); border: 1px solid rgba(16,185,129,0.3); color: #d1fae5; padding: 11px 14px; border-radius: 8px; font-size: 13px; outline: none; font-family: inherit; transition: 0.2s; }
+#coachInput:focus { border-color: #10b981; box-shadow: 0 0 12px rgba(16,185,129,0.2); }
+#coachInput::placeholder { color: #4b7a6a; }
+.coach-send-btn { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; padding: 11px 18px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; transition: 0.2s; letter-spacing: 1px; }
+.coach-send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(16,185,129,0.4); }
+
+.coach-stats-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 16px; }
+.coach-stat { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.15); border-radius: 8px; padding: 10px; text-align: center; }
+.coach-stat .cs-val { font-size: 16px; font-weight: 700; color: #10b981; }
+.coach-stat .cs-lbl { font-size: 9px; color: #6ee7b7; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.coach-divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(16,185,129,0.3), transparent); margin: 16px 0; }
+
+.footer-logo {
+display: block; width: 50px; height: 50px; margin: 0 auto 10px;
+border-radius: 8px; object-fit: cover; opacity: 0.7;
+border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+footer { text-align: center; color: #475569; font-size: 10px; padding: 40px 0; letter-spacing: 1px; }
+
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,8,0.98); backdrop-filter: blur(15px); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+.modal-box { background: #050510; border: 1px solid #6366f1; padding: 30px 20px; border-radius: 20px; text-align: center; width: 100%; max-width: 380px; box-shadow: 0 0 50px rgba(99,102,241,0.2); }
+#accessCode { margin-bottom: 20px; padding: 12px; background: #0a0a15; border: 1px solid #334155; color: white; border-radius: 8px; text-align: center; width: 100%; outline: none; }
+
+@media (min-width: 600px) {
+.input-group, .income-tabs { grid-template-columns: repeat(4,1fr); }
+.container { padding: 120px 40px 40px; max-width: 900px; }
+.coach-prompts { flex-wrap: nowrap; }
+}
+</style>
+
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<nav>
+    <a href="#home">Home</a>
+    <a href="#income">Assets</a>
+    <a href="#ai-coach">AI Coach</a>
+    <a href="#database-terminal">Terminal</a>
+</nav>
+
+<div class="container">
+    <section id="home">
+        <h1>FREELANCER OS</h1>
+        <div class="slogan-container">
+            <p class="slogan">"Your Business In Your Pocket."</p>
+        </div>
+    </section>
+
+```
+<section id="income">
+    <div class="input-group">
+        <input type="number" id="inputToday" placeholder="$ Day">
+        <input type="number" id="inputWeek" placeholder="$ Week">
+        <input type="number" id="inputMonth" placeholder="$ Month">
+        <input type="number" id="inputDeals" placeholder="Deals">
+    </div>
+    <div class="income-tabs">
+        <div class="income-card"><p>Daily</p><div class="amount" id="displayToday">$0</div></div>
+        <div class="income-card"><p>Weekly</p><div class="amount" id="displayWeek">$0</div></div>
+        <div class="income-card"><p>Monthly</p><div class="amount" id="displayMonth">$0</div></div>
+        <div class="income-card"><p>Deals</p><div class="amount" id="displayDeals">0</div></div>
+    </div>
+    <button class="save-btn" onclick="saveAll()">💾 SAVE DATA BASE</button>
+</section>
+
+<hr style="border:0; height:1px; background:rgba(99,102,241,0.1); margin: 40px 0;">
+
+<section id="ai-coach">
+    <div class="coach-wrapper">
+        <div class="coach-scanline"></div>
+        <div class="coach-header">
+            <div class="coach-orb">🤖</div>
+            <div class="coach-title-block">
+                <div class="coach-label">Powered by Claude AI</div>
+                <div class="coach-name">DEAL COACH PRO</div>
+            </div>
+            <div class="coach-status">
+                <div class="status-dot"></div>
+                LIVE
+            </div>
+        </div>
+        <div class="coach-stats-bar">
+            <div class="coach-stat"><div class="cs-val" id="csDaily">$0</div><div class="cs-lbl">Today</div></div>
+            <div class="coach-stat"><div class="cs-val" id="csMonthly">$0</div><div class="cs-lbl">Monthly</div></div>
+            <div class="coach-stat"><div class="cs-val" id="csDeals">0</div><div class="cs-lbl">Deals</div></div>
+        </div>
+        <div class="coach-divider"></div>
+        <div class="coach-prompts">
+            <button class="prompt-chip" onclick="askCoach('How do I close more deals this week?')">📈 Close More Deals</button>
+            <button class="prompt-chip" onclick="askCoach('Give me a revenue growth strategy based on my current numbers.')">💰 Revenue Strategy</button>
+            <button class="prompt-chip" onclick="askCoach('What should I charge for my next client? How do I raise my rates?')">🎯 Pricing Advice</button>
+            <button class="prompt-chip" onclick="askCoach('Write me a follow-up message for a lead who went cold.')">✉️ Follow-Up Script</button>
+            <button class="prompt-chip" onclick="askCoach('How do I avoid freelance burnout and stay productive?')">⚡ Beat Burnout</button>
+        </div>
+        <div class="coach-chat" id="coachChat">
+            <div class="coach-msg ai-msg">
+                <div class="msg-avatar">🤖</div>
+                <div class="msg-bubble">Welcome to <strong>Deal Coach Pro</strong> — your AI-powered business strategist. I can see your live income stats above. Ask me anything: closing scripts, pricing strategy, client objections, revenue forecasts, or how to level up your freelance business. Let's build. 🚀</div>
+            </div>
+        </div>
+        <div id="typingWrapper" style="display:none;" class="coach-msg ai-msg">
+            <div class="msg-avatar">🤖</div>
+            <div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>
+        </div>
+        <div class="coach-input-row">
+            <input type="text" id="coachInput" placeholder="Ask your coach anything..." onkeydown="if(event.key==='Enter') sendCoachMsg()">
+            <button class="coach-send-btn" onclick="sendCoachMsg()">ASK →</button>
+        </div>
+    </div>
+</section>
+
+<hr style="border:0; height:1px; background:rgba(99,102,241,0.1); margin: 40px 0;">
+
+<section id="database-terminal">
+    <div class="terminal-header">
+        <div class="terminal-top-row">
+            <strong class="terminal-title">CLIENT DATA BASE TERMINAL</strong>
+            <button class="add-entry-btn" onclick="addNewItem()">+ NEW ENTRY</button>
+        </div>
+        <input type="text" id="terminalSearch" placeholder="FIND CLIENT FILENAME..." onkeyup="filterClients()">
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="setTab(this,'all')">ALL</button>
+            <button class="tab-btn" onclick="setTab(this,'leads')">LEADS</button>
+            <button class="tab-btn" onclick="setTab(this,'active')">ACTIVE</button>
+            <button class="tab-btn" onclick="setTab(this,'high-value')">HIGH-VALUE</button>
+            <button class="tab-btn" onclick="setTab(this,'closed')">CLOSED</button>
+        </div>
+    </div>
+    <div id="all-grid"></div>
+</section>
+
+<footer>
+    <img src="image/mainimages.jpeg" class="footer-logo" alt="logo" onerror="this.style.display='none'">
+    &copy; 2026 FREELANCER OS. THE 1% STANDARD.
+</footer>
+```
+
+</div>
+
+<div id="accessModal" class="modal-overlay">
+    <div class="modal-box">
+        <h2 style="letter-spacing:2px; margin-bottom:25px;">THE 1% CLUB</h2>
+        <input type="password" id="accessCode" placeholder="••••••••">
+        <button class="save-btn" style="margin:0; border-style:solid; background:#6366f1; color:white;" onclick="validateCode()">ACCESS CODE</button>
+        <p style="margin-top:15px; font-size:11px; color:#94a3b8; font-weight:300; line-height:1.4;">Don't Have Code? Your Being Redirected To The Next Page</p>
+        <div style="margin-top:20px; font-size:10px; color:#475569;">Redirection in <span id="countdown">15</span>s</div>
+    </div>
+</div>
+
+<script>
+/* ---- MATRIX ---- */
+const canvas = document.getElementById('matrix-canvas');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+const characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$¥€£@#%&*";
+const fontSize = 16;
+const columns = Math.floor(width / fontSize);
+const drops = Array(columns).fill(1);
+function drawMatrix() {
+    ctx.fillStyle = "rgba(0,0,16,0.1)";
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < drops.length; i++) {
+        const text = characters.charAt(Math.floor(Math.random() * characters.length));
+        ctx.shadowBlur = 15; ctx.shadowColor = "#818cf8";
+        ctx.fillStyle = "#c7d2fe";
+        ctx.font = fontSize + "px monospace";
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        ctx.shadowBlur = 0;
+        if (drops[i] * fontSize > height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+setInterval(drawMatrix, 50);
+
+/* ---- AUTH ---- */
+const STRIPE_URL = "https://buy.stripe.com/eVq00ldrf4nfeymcyg9MY03";
+function validateCode() {
+    if (document.getElementById('accessCode').value === 'Freelance2026') {
+        document.getElementById('accessModal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+        localStorage.setItem('os_unlocked_forever', 'true');
+    } else alert('Access Denied.');
+}
+function startCountdown() {
+    let s = 15;
+    const timer = setInterval(() => {
+        s--;
+        const cd = document.getElementById('countdown');
+        if (cd) cd.innerText = s;
+        if (s <= 0) { clearInterval(timer); window.location.href = STRIPE_URL; }
+    }, 1000);
+}
+
+/* ---- INCOME ---- */
+let currentTab = 'all';
+let coachHistory = [];
+
+const setupLiveUpdate = (id, disp, symbol) => {
+    const el = document.getElementById(id);
+    const d = document.getElementById(disp);
+    const saved = localStorage.getItem(id);
+    if (saved) { el.value = saved; d.innerText = symbol === '$' ? '$' + saved : saved; }
+    el.oninput = () => {
+        d.innerText = el.value ? (symbol === '$' ? '$' + el.value : el.value) : (symbol === '$' ? '$0' : '0');
+        updateCoachStats();
+    };
+};
+
+function updateCoachStats() {
+    if(document.getElementById('csDaily')) document.getElementById('csDaily').innerText = '$' + (document.getElementById('inputToday').value || 0);
+    if(document.getElementById('csMonthly')) document.getElementById('csMonthly').innerText = '$' + (document.getElementById('inputMonth').value || 0);
+    if(document.getElementById('csDeals')) document.getElementById('csDeals').innerText = document.getElementById('inputDeals').value || 0;
+}
+
+/* ---- CLIENTS ---- */
+function createCard(name, phone, note = '', cat = 'all') {
+    const container = document.getElementById('all-grid');
+    const card = document.createElement('div');
+    card.className = 'grid-card';
+    card.setAttribute('data-category', cat);
+    card.setAttribute('data-note', note);
+    card.innerHTML = `
+        <div class="card-info">
+            <strong>${name}${note ? ' 🟢' : ''}</strong>
+            <span class="phone-sub">${phone}</span>
+        </div>
+        <div class="action-btns">
+            <button class="note-btn" onclick="event.stopPropagation(); editNote(this.closest('.grid-card'))">NOTE</button>
+            <button class="del-btn" onclick="event.stopPropagation(); removeClient(this.closest('.grid-card'))">DELETE</button>
+        </div>`;
+    card.onclick = () => {
+        const action = prompt("Enter a new name to edit:", name);
+        if (action && action !== name) {
+            card.querySelector('strong').innerText = action + (card.getAttribute('data-note') ? ' 🟢' : '');
+            saveAll();
+        }
+    };
+    container.appendChild(card);
+}
+
+function removeClient(el) { if (confirm("Permanently delete this client?")) { el.remove(); saveAll(); } }
+
+function editNote(el) {
+    const note = prompt("Client Intelligence:", el.getAttribute('data-note') || "");
+    if (note !== null) {
+        el.setAttribute('data-note', note);
+        const ns = el.querySelector('strong');
+        ns.innerText = ns.innerText.replace('🟢','').trim() + (note ? ' 🟢' : '');
+        saveAll();
+    }
+}
+
+function addNewItem() {
+    const name = prompt("Client Name:"); if (!name) return;
+    const phone = prompt("Contact Info:") || "N/A";
+    const cat = prompt("Classification (leads/active/high-value/closed):", "leads") || "leads";
+    createCard(name, phone, '', cat);
+    saveAll();
+}
+
+function filterClients() {
+    const query = document.getElementById('terminalSearch').value.toLowerCase();
+    document.querySelectorAll('.grid-card').forEach(c => {
+        const name = c.querySelector('strong').innerText.toLowerCase();
+        const cat = c.getAttribute('data-category');
+        c.style.display = (currentTab === 'all' || cat === currentTab) && name.includes(query) ? 'flex' : 'none';
+    });
+}
+
+function saveAll() {
+    ['inputToday','inputWeek','inputMonth','inputDeals'].forEach(i => localStorage.setItem(i, document.getElementById(i).value));
+    const data = [];
+    document.querySelectorAll('.grid-card').forEach(c => {
+        data.push({ n: c.querySelector('strong').innerText.replace('🟢','').trim(), p: c.querySelector('.phone-sub').innerText, o: c.getAttribute('data-note'), c: c.getAttribute('data-category') });
+    });
+    localStorage.setItem('all-grid_data', JSON.stringify(data));
+}
+
+function setTab(btn, cat) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTab = cat;
+    filterClients();
+}
+
+/* ---- AI COACH ---- */
+// ✅ SECURE: Calls your Netlify function proxy — API key never exposed in browser
+const PROXY_URL = '/api/claude-proxy';
+
+function getFreelancerContext() {
+    const daily = document.getElementById('inputToday').value || 0;
+    const weekly = document.getElementById('inputWeek').value || 0;
+    const monthly = document.getElementById('inputMonth').value || 0;
+    const deals = document.getElementById('inputDeals').value || 0;
+
+    return `You are Deal Coach Pro — an elite AI business strategist and sales coach built exclusively for freelancers and independent business owners on the Freelancer OS platform.
+
+PERSONALITY: Direct, motivating, tactical. You speak like a high-performance business mentor — no fluff, only actionable strategies. Use energy and urgency. Keep responses concise (3-6 sentences max unless writing scripts/templates).
+
+USER'S LIVE STATS:
+- Daily Revenue: $${daily}
+- Weekly Revenue: $${weekly}  
+- Monthly Revenue: $${monthly}
+- Deals Closed: ${deals}
+
+YOUR EXPERTISE:
+- Sales closing techniques & objection handling
+- Pricing strategy & rate increases
+- Lead generation & cold outreach
+- Client retention & upselling
+- Freelance productivity & burnout prevention
+- Revenue forecasting & goal setting
+
+Always reference their actual numbers when giving advice. Be specific, tactical, and results-driven.`;
+}
+
+async function askCoach(promptText) {
+    document.getElementById('coachInput').value = promptText;
+    await sendCoachMsg();
+}
+
+async function sendCoachMsg() {
+    const input = document.getElementById('coachInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    const chat = document.getElementById('coachChat');
+
+    // ✅ FIX: was 'role: assistant' (missing quotes) — now 'role: "user"'
+    coachHistory.push({ role: 'user', content: msg });
+    appendMsg('user', msg);
+
+    const typingEl = document.getElementById('typingWrapper');
+    typingEl.style.display = 'flex';
+    chat.scrollTop = chat.scrollHeight;
+
+    try {
+        const response = await fetch(PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                system: getFreelancerContext(),
+                messages: coachHistory
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'API error');
+        }
+
+        const aiText = data.content[0].text;
+        typingEl.style.display = 'none';
+        coachHistory.push({ role: 'assistant', content: aiText });
+        appendMsg('ai', aiText);
+    } catch (err) {
+        typingEl.style.display = 'none';
+        appendMsg('ai', '⚠️ Coach is temporarily offline. Check your connection and try again.');
+        console.error('Coach error:', err);
+    }
+}
+
+function appendMsg(role, text) {
+    const chat = document.getElementById('coachChat');
+    const div = document.createElement('div');
+    div.className = `coach-msg ${role === 'ai' ? 'ai-msg' : 'user-msg'}`;
+    div.innerHTML = `<div class="msg-avatar">${role === 'ai' ? '🤖' : '👤'}</div><div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+/* ---- INIT ---- */
+window.onload = () => {
+    setupLiveUpdate('inputToday','displayToday','$');
+    setupLiveUpdate('inputWeek','displayWeek','$');
+    setupLiveUpdate('inputMonth','displayMonth','$');
+    setupLiveUpdate('inputDeals','displayDeals','');
+    updateCoachStats();
+    JSON.parse(localStorage.getItem('all-grid_data') || '[]').forEach(d => createCard(d.n, d.p, d.o, d.c));
+    if (localStorage.getItem('os_unlocked_forever') !== 'true') {
+        setTimeout(() => { document.getElementById('accessModal').style.display = 'flex'; startCountdown(); }, 4000);
+    }
+};
+
+const rev = () => document.querySelectorAll("section").forEach(s => { if (s.getBoundingClientRect().top < window.innerHeight * 0.95) s.classList.add("visible"); });
+window.onscroll = rev; rev();
+</script>
+
+</body>
+</html>

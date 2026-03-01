@@ -1,0 +1,54 @@
+exports.handler = async function (event, context) {
+if (event.httpMethod !== “POST”) {
+return { statusCode: 405, body: “Method Not Allowed” };
+}
+
+const headers = {
+“Access-Control-Allow-Origin”: “*”,
+“Access-Control-Allow-Headers”: “Content-Type”,
+“Content-Type”: “application/json”,
+};
+
+try {
+const body = JSON.parse(event.body);
+const response = await fetch(“https://api.anthropic.com/v1/messages”, {
+method: “POST”,
+headers: {
+“Content-Type”: “application/json”,
+“x-api-key”:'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',
+“anthropic-version”: “2023-06-01”,
+},
+body: JSON.stringify({
+model: “claude-sonnet-4-20250514”,
+max_tokens: 1000,
+system: body.system,
+messages: body.messages,
+}),
+});
+
+```
+const data = await response.json();
+
+if (!response.ok) {
+  return {
+    statusCode: response.status,
+    headers,
+    body: JSON.stringify({ error: data.error?.message || "API error" }),
+  };
+}
+
+return {
+  statusCode: 200,
+  headers,
+  body: JSON.stringify(data),
+};
+```
+
+} catch (err) {
+return {
+statusCode: 500,
+headers,
+body: JSON.stringify({ error: “Internal server error: “ + err.message }),
+};
+}
+};
